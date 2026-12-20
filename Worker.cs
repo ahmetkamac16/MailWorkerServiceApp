@@ -1,6 +1,11 @@
+using MailWorkerServiceApp.Options;
+using Microsoft.Extensions.Options;
+
 namespace MailWorkerServiceApp
 {
-    public class Worker(ILogger<Worker> logger) : BackgroundService
+    public class Worker(
+        ILogger<Worker> logger,
+        IOptions<SummarySettings> summaryOptions) : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
