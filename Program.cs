@@ -1,31 +1,58 @@
 using MailWorkerServiceApp;
 using MailWorkerServiceApp.Options;
+using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddOptions<SmtpSettings>()
-    .BindConfiguration(SmtpSettings.SectionName)
-    .Validate(settings => !string.IsNullOrWhiteSpace(settings.Host),
-        "SMTP host is required.")
-    .Validate(settings => settings.Port is > 0 and <= 65535,
-        "SMTP port is invalid.")
-    .ValidateOnStart();
+Log.Logger = new LoggerConfiguration()
+    .ReadFrom.Configuration(builder.Configuration)
+    .CreateLogger();
 
-builder.Services.AddOptions<WatcherSettings>()
-    .BindConfiguration(WatcherSettings.SectionName)
-    .Validate(settings => Path.IsPathFullyQualified(settings.RootPath),
-        "Root path must be an absolute path.")
-    .Validate(settings => settings.QueueCapacity > 0,
-        "Queue capacity must be greater than zero.")
-    .ValidateOnStart();
 
-builder.Services.AddOptions<SummarySettings>()
-    .BindConfiguration(SummarySettings.SectionName)
-    .Validate(settings => settings.IntervalMinutes > 0,
-        "Summary interval must be greater than zero.")
-    .ValidateOnStart();
+try
+{
 
-builder.Services.AddHostedService<Worker>();
+    builder.Services.AddSerilog();
 
-var host = builder.Build();
-host.Run();
+    builder.Services.AddOptions<SmtpSettings>()
+        .BindConfiguration(SmtpSettings.SectionName)
+        .Validate(settings => !string.IsNullOrWhiteSpace(settings.Host),
+            "SMTP host is required.")
+        .Validate(settings => settings.Port is > 0 and <= 65535,
+            "SMTP port is invalid.")
+        .ValidateOnStart();
+
+    builder.Services.AddOptions<WatcherSettings>()
+        .BindConfiguration(WatcherSettings.SectionName)
+        .Validate(settings => Path.IsPathFullyQualified(settings.RootPath),
+            "Root path must be an absolute path.")
+        .Validate(settings => settings.QueueCapacity > 0,
+            "Queue capacity must be greater than zero.")
+        .ValidateOnStart();
+
+    builder.Services.AddOptions<SummarySettings>()
+        .BindConfiguration(SummarySettings.SectionName)
+        .Validate(settings => settings.IntervalMinutes > 0,
+            "Summary interval must be greater than zero.")
+        .ValidateOnStart();
+
+    builder.Services.AddHostedService<Worker>();
+
+    var host = builder.Build();
+
+    Log.Information("Mail Worker Service starting.");
+
+    await host.RunAsync();
+}
+
+catch (Exception exception)
+{
+    Log.Fatal(exception, "Mail Worker Service terminated unexpectedly.");
+    Environment.ExitCode = 1;
+}
+
+finally
+{
+    await Log.CloseAndFlushAsync();
+}
+
