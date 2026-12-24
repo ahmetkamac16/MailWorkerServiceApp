@@ -1,8 +1,8 @@
 using MailWorkerServiceApp;
 using MailWorkerServiceApp.Options;
 using MailWorkerServiceApp.Jobs;
+using MailWorkerServiceApp.Files;
 using Serilog;
-
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -39,6 +39,7 @@ try
         .ValidateOnStart();
 
     builder.Services.AddSingleton<IBackgroundJobQueue, BackgroundJobQueue>();
+    builder.Services.AddHostedService<FolderWatcherService>();
     builder.Services.AddHostedService<Worker>();
 
     var host = builder.Build();

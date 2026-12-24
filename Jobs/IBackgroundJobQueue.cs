@@ -2,8 +2,8 @@
 
 public interface IBackgroundJobQueue
 {
-    bool TryEnqueue(FileJob job);
-
+    FileJobEnqueueResult TryEnqueue(FileJob job);
     IAsyncEnumerable<FileJob> ReadAllAsync(
         CancellationToken cancellationToken);
+    void Release(FileJob job);
 }
