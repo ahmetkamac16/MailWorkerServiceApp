@@ -3,6 +3,8 @@ using MailWorkerServiceApp.Options;
 using MailWorkerServiceApp.Jobs;
 using MailWorkerServiceApp.Files;
 using MailWorkerServiceApp.Processing;
+using MailWorkerServiceApp.Mail;
+using MailWorkerServiceApp.Mail.Testing;
 using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -16,6 +18,21 @@ try
 {
 
     builder.Services.AddSerilog();
+
+    if (builder.Environment.IsEnvironment("MailTest"))
+    {
+        var testRootPath = Path.Combine(
+            Path.GetTempPath(),
+            "MailWorkerServiceApp",
+            Guid.NewGuid().ToString("N"));
+
+        builder.Configuration["Watcher:RootPath"] = testRootPath;
+
+        builder.Services.AddSingleton<IMailSender, TestMailSender>();
+        builder.Services.AddSingleton<FileDeliveryService>();
+
+        Log.Information("Mail test root: {RootPath}", testRootPath);
+    }
 
     builder.Services.AddOptions<SmtpSettings>()
         .BindConfiguration(SmtpSettings.SectionName)

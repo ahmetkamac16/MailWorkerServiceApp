@@ -6,7 +6,8 @@ namespace MailWorkerServiceApp.Processing;
 public sealed class JobProcessorService(
     IBackgroundJobQueue jobQueue,
     FileWorkflow fileWorkflow,
-    ILogger<JobProcessorService> logger) : BackgroundService
+    ILogger<JobProcessorService> logger,
+    FileDeliveryService? fileDelivery = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(
         CancellationToken stoppingToken)
@@ -64,25 +65,29 @@ public sealed class JobProcessorService(
                 "File {FileName} is ready for processing at {StagedPath}.",
                 fileName,
                 stagedPath);
+
+            if (fileDelivery is not null)
+            {
+                await fileDelivery.DeliverAsync(stagedPath, cancellationToken);
+            }
         }
-        catch (FileNotFoundException)
+        catch (OperationCanceledException)
+            when (cancellationToken.IsCancellationRequested)
         {
-            logger.LogInformation(
-                "File {FileName} is no longer in the inbox.",
-                fileName);
+            throw;
         }
         catch (IOException exception)
         {
             logger.LogWarning(
                 exception,
-                "Could not stage file {FileName}. The inbox scan will retry.",
+                "An I/O error occurred while processing {FileName}.",
                 fileName);
         }
         catch (UnauthorizedAccessException exception)
         {
             logger.LogError(
                 exception,
-                "Access denied while staging file {FileName}.",
+                "Access denied while processing {FileName}.",
                 fileName);
         }
     }
