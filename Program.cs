@@ -1,6 +1,8 @@
 using MailWorkerServiceApp;
 using MailWorkerServiceApp.Options;
+using MailWorkerServiceApp.Jobs;
 using Serilog;
+
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -36,6 +38,7 @@ try
             "Summary interval must be greater than zero.")
         .ValidateOnStart();
 
+    builder.Services.AddSingleton<IBackgroundJobQueue, BackgroundJobQueue>();
     builder.Services.AddHostedService<Worker>();
 
     var host = builder.Build();
