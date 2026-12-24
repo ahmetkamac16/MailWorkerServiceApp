@@ -19,6 +19,9 @@ try
 
     builder.Services.AddSerilog();
 
+    var smtpEnabled = !builder.Environment.IsEnvironment("MailTest")
+    && builder.Configuration.GetValue<bool>("Smtp:Enabled");
+
     if (builder.Environment.IsEnvironment("MailTest"))
     {
         var testRootPath = Path.Combine(
@@ -33,6 +36,13 @@ try
 
         Log.Information("Mail test root: {RootPath}", testRootPath);
     }
+    else if (smtpEnabled)
+    {
+        builder.Services.AddSingleton<IMailSender, SmtpMailSender>();
+        builder.Services.AddSingleton<FileDeliveryService>();
+
+        Log.Information("Gmail SMTP delivery enabled.");
+    }
 
     builder.Services.AddOptions<SmtpSettings>()
         .BindConfiguration(SmtpSettings.SectionName)
@@ -40,6 +50,15 @@ try
             "SMTP host is required.")
         .Validate(settings => settings.Port is > 0 and <= 65535,
             "SMTP port is invalid.")
+        .Validate(settings => !smtpEnabled ||
+            System.Net.Mail.MailAddress.TryCreate(settings.SenderEmail, out _),
+            "A valid sender email is required.")
+        .Validate(settings => !smtpEnabled ||
+            System.Net.Mail.MailAddress.TryCreate(settings.RecipientEmail, out _),
+            "A valid recipient email is required.")
+        .Validate(settings => !smtpEnabled ||
+            !string.IsNullOrWhiteSpace(settings.Password),
+            "An SMTP app password is required.")
         .ValidateOnStart();
 
     builder.Services.AddOptions<WatcherSettings>()
