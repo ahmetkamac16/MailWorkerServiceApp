@@ -11,6 +11,10 @@ namespace MailWorkerServiceApp
         {
             logger.LogInformation("Worker started.");
 
+            logger.LogInformation(
+                "Summary interval: {IntervalMinutes} minutes",
+                summaryOptions.Value.IntervalMinutes);
+
             try
             {
                 await Task.Delay(
