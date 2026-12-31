@@ -35,7 +35,8 @@
 - `FileDeliveryService` mail içeriğini hazırlar ve gönderim sonucuna göre dosyayı taşır. MailKit kullanımını `SmtpMailSender` içinde tut. Diğer sınıflar `IMailSender` üzerinden gönderim yapar.
 - Gerçek gönderim için `Smtp:Enabled=true` gerekir. `MailTest` ortamında `TestMailSender` ve ayrı bir geçici klasör kullanılır.
 - SMTP kabulünde dosyayı `Processed/<JobId>/Sent` altına taşı. Kesin başarısızlıkta `Failed/<JobId>/Failed` kullan. Sonuç belirsizse dosyayı `Processing/<JobId>/Sending` altında bırak ve otomatik tekrar gönderme.
-- `Worker.cs` geçici olarak servis yaşam döngüsünü ve özet aralığını loglar. Periyodik özet gönderimi henüz eklenmedi.
+- `SummaryMailWorker`, mail gönderimi açıkken `Summary:IntervalMinutes` aralığında eksiz özet gönderir.
+- `ProcessingStatistics` kesinleşen dosya sonuçlarını dönem bazında sayar. Sayaçlar ve gönderilemeyen özetler bellekte tutulur.
 
 ## Test ve doğrulama
 

@@ -5,6 +5,7 @@ using MailWorkerServiceApp.Files;
 using MailWorkerServiceApp.Processing;
 using MailWorkerServiceApp.Mail;
 using MailWorkerServiceApp.Mail.Testing;
+using MailWorkerServiceApp.Summary;
 using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -19,10 +20,11 @@ try
 
     builder.Services.AddSerilog();
 
-    var smtpEnabled = !builder.Environment.IsEnvironment("MailTest")
-    && builder.Configuration.GetValue<bool>("Smtp:Enabled");
+    var isMailTest = builder.Environment.IsEnvironment("MailTest");
+    var smtpEnabled = !isMailTest
+        && builder.Configuration.GetValue<bool>("Smtp:Enabled");
 
-    if (builder.Environment.IsEnvironment("MailTest"))
+    if (isMailTest)
     {
         var testRootPath = Path.Combine(
             Path.GetTempPath(),
@@ -32,16 +34,22 @@ try
         builder.Configuration["Watcher:RootPath"] = testRootPath;
 
         builder.Services.AddSingleton<IMailSender, TestMailSender>();
-        builder.Services.AddSingleton<FileDeliveryService>();
 
         Log.Information("Mail test root: {RootPath}", testRootPath);
     }
     else if (smtpEnabled)
     {
         builder.Services.AddSingleton<IMailSender, SmtpMailSender>();
-        builder.Services.AddSingleton<FileDeliveryService>();
 
         Log.Information("Gmail SMTP delivery enabled.");
+    }
+
+    if (isMailTest || smtpEnabled)
+    {
+        builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+        builder.Services.AddSingleton<ProcessingStatistics>();
+        builder.Services.AddSingleton<FileDeliveryService>();
+        builder.Services.AddHostedService<SummaryMailWorker>();
     }
 
     builder.Services.AddOptions<SmtpSettings>()
@@ -80,7 +88,6 @@ try
 
     builder.Services.AddHostedService<JobProcessorService>();
     builder.Services.AddHostedService<FolderWatcherService>();
-    builder.Services.AddHostedService<Worker>();
 
     var host = builder.Build();
 

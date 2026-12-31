@@ -7,6 +7,7 @@ namespace MailWorkerServiceApp.Processing;
 public sealed class FileDeliveryService(
     IMailSender mailSender,
     IOptions<WatcherSettings> watcherOptions,
+    ProcessingStatistics statistics,
     ILogger<FileDeliveryService> logger)
 {
     private readonly WatcherSettings _settings = watcherOptions.Value;
@@ -42,6 +43,8 @@ public sealed class FileDeliveryService(
         switch (result)
         {
             case MailSendResult.Accepted:
+                statistics.RecordProcessed();
+
                 ArchiveJob(jobDirectory, sendingPath, "Sent", _settings.ProcessedPath);
 
                 logger.LogInformation(
@@ -51,6 +54,8 @@ public sealed class FileDeliveryService(
                 break;
 
             case MailSendResult.Rejected:
+                statistics.RecordFailed();
+
                 ArchiveJob(jobDirectory, sendingPath, "Failed", _settings.FailedPath);
 
                 logger.LogError(

@@ -1,8 +1,12 @@
 ﻿namespace MailWorkerServiceApp.Mail.Testing;
 
 public sealed class TestMailSender(
-    ILogger<TestMailSender> logger) : IMailSender
+    ILogger<TestMailSender> logger,
+    IConfiguration configuration) : IMailSender
 {
+    private bool _rejectNextSummary =
+        configuration.GetValue<bool>("MailTest:RejectFirstSummary");
+
     public async Task<MailSendResult> SendAsync(
         MailRequest request,
         CancellationToken cancellationToken)
@@ -11,8 +15,17 @@ public sealed class TestMailSender(
 
         if (request.AttachmentPath is null)
         {
-            throw new InvalidOperationException(
-                "A file attachment is required for this test.");
+            var summaryResult = _rejectNextSummary
+                ? MailSendResult.Rejected
+                : MailSendResult.Accepted;
+
+            _rejectNextSummary = false;
+
+            logger.LogInformation(
+                "Test summary result: {Result}.",
+                summaryResult);
+
+            return summaryResult;
         }
 
         await using var attachment = File.OpenRead(request.AttachmentPath);
