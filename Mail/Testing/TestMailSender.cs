@@ -28,6 +28,12 @@ public sealed class TestMailSender(
             return summaryResult;
         }
 
+        if (configuration.GetValue<bool>("MailTest:PauseFileSend"))
+        {
+            logger.LogInformation("Test file send paused. Press Ctrl+C to stop.");
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+        }
+
         await using var attachment = File.OpenRead(request.AttachmentPath);
         await attachment.CopyToAsync(Stream.Null, cancellationToken);
 
