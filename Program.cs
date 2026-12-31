@@ -26,10 +26,19 @@ try
 
     if (isMailTest)
     {
+        var runId = builder.Configuration["MailTest:RunId"]
+            ?? Guid.NewGuid().ToString("N");
+
+        if (!Guid.TryParseExact(runId, "N", out var testId))
+        {
+            throw new InvalidOperationException(
+                "MailTest:RunId must be a GUID in N format.");
+        }
+
         var testRootPath = Path.Combine(
             Path.GetTempPath(),
             "MailWorkerServiceApp",
-            Guid.NewGuid().ToString("N"));
+            testId.ToString("N"));
 
         builder.Configuration["Watcher:RootPath"] = testRootPath;
 
@@ -85,6 +94,7 @@ try
 
     builder.Services.AddSingleton<IBackgroundJobQueue, BackgroundJobQueue>();
     builder.Services.AddSingleton<FileWorkflow>();
+    builder.Services.AddSingleton<JobRecoveryService>();
 
     builder.Services.AddHostedService<JobProcessorService>();
     builder.Services.AddHostedService<FolderWatcherService>();

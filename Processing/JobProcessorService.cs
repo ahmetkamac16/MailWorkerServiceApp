@@ -6,6 +6,7 @@ namespace MailWorkerServiceApp.Processing;
 public sealed class JobProcessorService(
     IBackgroundJobQueue jobQueue,
     FileWorkflow fileWorkflow,
+    JobRecoveryService jobRecovery,
     ILogger<JobProcessorService> logger,
     FileDeliveryService? fileDelivery = null) : BackgroundService
 {
@@ -18,6 +19,7 @@ public sealed class JobProcessorService(
 
         try
         {
+            await jobRecovery.RecoverAsync(stoppingToken);
             await foreach (var job in jobQueue.ReadAllAsync(stoppingToken))
             {
                 try

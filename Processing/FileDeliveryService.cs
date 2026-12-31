@@ -1,17 +1,14 @@
-﻿using MailWorkerServiceApp.Mail;
-using MailWorkerServiceApp.Options;
-using Microsoft.Extensions.Options;
+﻿using MailWorkerServiceApp.Files;
+using MailWorkerServiceApp.Mail;
 
 namespace MailWorkerServiceApp.Processing;
 
 public sealed class FileDeliveryService(
     IMailSender mailSender,
-    IOptions<WatcherSettings> watcherOptions,
+    FileWorkflow fileWorkflow,
     ProcessingStatistics statistics,
     ILogger<FileDeliveryService> logger)
 {
-    private readonly WatcherSettings _settings = watcherOptions.Value;
-
     public async Task DeliverAsync(
         string stagedPath,
         CancellationToken cancellationToken)
@@ -44,8 +41,8 @@ public sealed class FileDeliveryService(
         {
             case MailSendResult.Accepted:
                 statistics.RecordProcessed();
-
-                ArchiveJob(jobDirectory, sendingPath, "Sent", _settings.ProcessedPath);
+                Directory.Move(sendingPath, Path.Combine(jobDirectory.FullName, "Sent"));
+                fileWorkflow.ArchiveJob(jobDirectory, "Sent");
 
                 logger.LogInformation(
                     "Job {JobId} completed for {FileName}.",
@@ -55,8 +52,8 @@ public sealed class FileDeliveryService(
 
             case MailSendResult.Rejected:
                 statistics.RecordFailed();
-
-                ArchiveJob(jobDirectory, sendingPath, "Failed", _settings.FailedPath);
+                Directory.Move(sendingPath, Path.Combine(jobDirectory.FullName, "Failed"));
+                fileWorkflow.ArchiveJob(jobDirectory, "Failed");
 
                 logger.LogError(
                     "Mail delivery failed for job {JobId}, file {FileName}.",
@@ -71,18 +68,5 @@ public sealed class FileDeliveryService(
                     sendingPath);
                 break;
         }
-    }
-
-    private static void ArchiveJob(
-        DirectoryInfo jobDirectory,
-        string sendingPath,
-        string finalState,
-        string archivePath)
-    {
-        var finalStatePath = Path.Combine(jobDirectory.FullName, finalState);
-        Directory.Move(sendingPath, finalStatePath);
-
-        var destinationPath = Path.Combine(archivePath, jobDirectory.Name);
-        Directory.Move(jobDirectory.FullName, destinationPath);
     }
 }

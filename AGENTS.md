@@ -37,6 +37,8 @@
 - SMTP kabulünde dosyayı `Processed/<JobId>/Sent` altına taşı. Kesin başarısızlıkta `Failed/<JobId>/Failed` kullan. Sonuç belirsizse dosyayı `Processing/<JobId>/Sending` altında bırak ve otomatik tekrar gönderme.
 - `SummaryMailWorker`, mail gönderimi açıkken `Summary:IntervalMinutes` aralığında eksiz özet gönderir.
 - `ProcessingStatistics` kesinleşen dosya sonuçlarını dönem bazında sayar. Sayaçlar ve gönderilemeyen özetler bellekte tutulur.
+- `JobRecoveryService` açılışta `Processing` altındaki işleri kontrol eder. Gönderim açıksa `Ready` işlerini sürdürür. `Sent` ve `Failed` işlerini tekrar göndermeden arşivler. `Sending` işlerini inceleme için yerinde bırakır.
+- Yeniden başlatma testlerinde aynı geçici klasörü kullanmak için `MailTest:RunId` değerini koru. `MailTest:PauseFileSend` ile dosya gönderimi sırasında servis kapanışını test et.
 
 ## Test ve doğrulama
 

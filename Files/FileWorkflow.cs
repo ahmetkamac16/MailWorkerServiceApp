@@ -19,6 +19,24 @@ public sealed class FileWorkflow(IOptions<WatcherSettings> watcherOptions)
         Directory.CreateDirectory(_settings.FailedPath);
     }
 
+    public DirectoryInfo[] GetPendingJobs()
+    {
+        return new DirectoryInfo(_settings.ProcessingPath).GetDirectories();
+    }
+
+    public void ArchiveJob(DirectoryInfo jobDirectory, string state)
+    {
+        var archivePath = state switch
+        {
+            "Sent" => _settings.ProcessedPath,
+            "Failed" => _settings.FailedPath,
+            _ => throw new ArgumentOutOfRangeException(nameof(state))
+        };
+
+        var destination = Path.Combine(archivePath, jobDirectory.Name);
+        Directory.Move(jobDirectory.FullName, destination);
+    }
+
     public async Task<string?> TryStageAsync(
         FileJob job,
         CancellationToken cancellationToken)
